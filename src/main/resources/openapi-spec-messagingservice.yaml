@@ -1,0 +1,177 @@
+openapi: "3.1.0"
+info:
+  title: Messaging service that updates all chats
+  version: "1.0"
+servers:
+  - url: http://localhost:8081
+    description: Messaging Service
+paths:
+  /update:
+    post:
+      tags: [MessagingServiceTelegram]
+      operationId: updateChats
+      summary: Updates all clients using the service
+      description: >
+        Accepts a batch of chat update instructions. Each chat includes a chatId,
+        topic, and prompt. Returns per-item status for observability.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChatsRequest'
+            examples:
+              basic:
+                value:
+                  chats:
+                    - chatId: "123456789"
+                      topic: "Vector Databases"
+                      prompt: "Explain vector databases for juniors in 5 bullets."
+                    - chatId: "-1009876543210"
+                      topic: "PostgreSQL"
+                      prompt: "Share 3 tips for indexing strategy."
+      responses:
+        '200':
+          description: Batch processed with per-item results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateChatsResponse'
+              examples:
+                sample:
+                  value:
+                    updated: 2
+                    failed: 0
+                    results:
+                      - chatId: "123456789"
+                        status: "updated"
+                      - chatId: "-1009876543210"
+                        status: "updated"
+        '400':
+          description: Bad request (validation error)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+components:
+  schemas:
+    UpdateChatsRequest:
+      type: object
+      additionalProperties: false
+      required: [chats]
+      properties:
+        chats:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ChatUpdate'
+
+    ChatUpdate:
+      type: object
+      description: Single chat update instruction.
+      additionalProperties: false
+      required: [chatId, topic, prompt]
+      properties:
+        chatId:
+          type: string
+          description: Telegram chat ID. Keep as string to support negatives (groups) and large integers.
+          example: "-1009876543210"
+          pattern: "^-?\\d{5,20}$"
+        topic:
+          type: string
+          description: Topic for the generated content.
+          minLength: 1
+          example: "Vector Databases"
+        prompt:
+          type: string
+          description: Instructional prompt for the learner/agent.
+          minLength: 1
+          example: "Explain vector databases for juniors in 5 bullets."
+
+    UpdateChatsResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        updated:
+          type: integer
+          minimum: 0
+          description: Number of chats successfully updated.
+        failed:
+          type: integer
+          minimum: 0
+          description: Number of chats that failed to update.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatUpdateResult'
+
+    ChatUpdateResult:
+      type: object
+      additionalProperties: false
+      required: [chatId, status]
+      properties:
+        chatId:
+          type: string
+          example: "-1009876543210"
+        status:
+          type: string
+          enum: [updated, skipped, failed]
+        message:
+          type: string
+          description: Optional diagnostic message if skipped/failed.
+          example: "Bot not a member of the chat."
+
+    Problem:
+      type: object
+      description: RFC 7807 problem details
+      additionalProperties: true
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "about:blank"
+        title:
+          type: string
+          example: "Bad Request"
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: "Field 'chats[0].chatId' does not match required pattern."
+        instance:
+          type: string
+          example: "/update"
+
+    CreateChatRequest:
+      type: object
+      description: Object for creating chat
+      additionalProperties: true
+      required: [chatName]
+      properties:
+        chatName:
+          type: string
+          minLength: 1
+
+    CreateChatResponse:
+      type: object
+      description: response when chat has been created
+      additionalProperties: true
+      properties:
+        chatName:
+          type: string
+          minLength: 1
+          description: Name of the chat created
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO-8601 Timestamp for when the response was created (UTC)
+

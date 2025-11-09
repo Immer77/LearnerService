@@ -8,7 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 @RegisterAiService(modelName = "learningModel")
 @SystemMessage("""
-        Act as a model with expertise within computer programming, only talk about java and go programming, network, cyber security, SAP CAP
+        Act as a model with expertise within computer programming, talk about the following: java, go programming, network, cyber security, SAP CAP
         """)
 public interface OllamaAgent {
 

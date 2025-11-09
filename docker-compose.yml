@@ -1,0 +1,35 @@
+version: "3.9"
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434     # ensure it binds on all interfaces
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]  # talks to the local server
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 30
+
+  learnerservice:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+    image: learnerservice:1.0
+    ports: ["8080:8080"]
+    environment:
+      - QUARKUS_LANGCHAIN4J_OLLAMA_BASE_URL=http://ollama:11434
+      - QUARKUS_LANGCHAIN4J_OLLAMA_LEARNINGMODEL_BASE_URL=http://ollama:11434
+      # (keep your other envs, e.g. TELEGRAM_API_KEY)
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  ollama:

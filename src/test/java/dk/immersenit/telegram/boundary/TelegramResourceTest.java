@@ -10,7 +10,6 @@ import static io.restassured.RestAssured.given;
 class TelegramResourceTest {
 
     @Test
-    @Disabled
     void sendUpdates() {
         given().body("{\"message\": \"Hello Comrade\"}").then().statusCode(200);
     }
